@@ -1,3 +1,4 @@
+
 package com.unyil.livestudio
 
 import android.app.Activity
@@ -34,52 +35,36 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        requestedOrientation =
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+
         projectionManager =
             getSystemService(Context.MEDIA_PROJECTION_SERVICE)
                     as MediaProjectionManager
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(12, 6, 12, 8)
+            setPadding(10, 5, 10, 5)
             setBackgroundColor(bg)
         }
 
         val header = TextView(this).apply {
             text = "UNYIL LIVE STUDIO"
-            textSize = 23f
+            textSize = 22f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(56, 189, 248))
-            setPadding(0, 5, 0, 5)
+            setPadding(0, 8, 0, 8)
         }
 
         root.addView(header)
 
-        val workspace = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            )
-        }
-
-        // PANEL PREVIEW
-
-        val leftPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(5, 5, 8, 5)
-            setBackgroundColor(panel)
-        }
-
-        leftPanel.addView(makeText("PREVIEW VCAM 9:16", 16f))
+        // AREA PREVIEW VERTIKAL
 
         val previewArea = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
         }
 
-        val portraitCanvas = PortraitPreview(this).apply {
-            setBackgroundColor(Color.BLACK)
-        }
+        val portraitPreview = PortraitPreview(this)
 
         videoView = VideoView(this).apply {
             visibility = View.GONE
@@ -90,24 +75,11 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
 
-        portraitCanvas.addView(
-            videoView,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        )
-
-        portraitCanvas.addView(
-            imageView,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        )
+        portraitPreview.addView(videoView)
+        portraitPreview.addView(imageView)
 
         previewArea.addView(
-            portraitCanvas,
+            portraitPreview,
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -115,30 +87,33 @@ class MainActivity : Activity() {
             )
         )
 
-        leftPanel.addView(
+        root.addView(
             previewArea,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 0,
-                1f
+                1.5f
             )
         )
 
-        statusText = makeText("● VCAM SIAP DIGUNAKAN", 13f).apply {
+        statusText = TextView(this).apply {
+            text = "● VCAM SIAP DIGUNAKAN"
+            textSize = 12f
             setTextColor(green)
+            setPadding(5, 6, 5, 6)
         }
 
-        leftPanel.addView(statusText)
+        root.addView(statusText)
 
-        // PANEL KONTROL
+        // KONTROL BAWAH
 
-        val rightScroll = ScrollView(this).apply {
+        val scroll = ScrollView(this).apply {
             setBackgroundColor(panel)
         }
 
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(10, 5, 10, 5)
+            setPadding(10, 5, 10, 8)
         }
 
         controls.addView(makeText("SUMBER VCAM", 15f))
@@ -153,21 +128,35 @@ class MainActivity : Activity() {
 
         controls.addView(makeText("KONTROL VIDEO", 15f))
 
-        controls.addView(makeButton("PUTAR VIDEO") {
-            if (videoView.visibility == View.VISIBLE) {
-                videoView.start()
-                statusText.text = "● VIDEO DIPUTAR"
-            } else {
-                statusText.text = "● PILIH VIDEO TERLEBIH DAHULU"
-            }
-        })
+        val videoButtons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
 
-        controls.addView(makeButton("JEDA VIDEO") {
-            if (videoView.isPlaying) {
-                videoView.pause()
-                statusText.text = "● VIDEO DIJEDA"
-            }
-        })
+        videoButtons.addView(
+            makeButton("PUTAR") {
+                if (videoView.visibility == View.VISIBLE) {
+                    videoView.start()
+                    statusText.text = "● VIDEO DIPUTAR"
+                } else {
+                    statusText.text = "● PILIH VIDEO DAHULU"
+                }
+            },
+            LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+
+        videoButtons.addView(
+            makeButton("JEDA") {
+                if (videoView.isPlaying) {
+                    videoView.pause()
+                    statusText.text = "● VIDEO DIJEDA"
+                }
+            },
+            LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+
+        controls.addView(videoButtons)
 
         controls.addView(makeButton("BERSIHKAN PREVIEW") {
             videoView.stopPlayback()
@@ -177,26 +166,17 @@ class MainActivity : Activity() {
             statusText.text = "● PREVIEW KOSONG"
         })
 
-        controls.addView(makeText("BERBAGI LAYAR", 15f))
+        controls.addView(makeText("FITUR LIVE", 15f))
 
         controls.addView(makeButton("BAGIKAN LAYAR HP") {
-            val intent =
-                projectionManager.createScreenCaptureIntent()
-            startActivityForResult(intent, REQUEST_SCREEN)
+            startActivityForResult(
+                projectionManager.createScreenCaptureIntent(),
+                REQUEST_SCREEN
+            )
         })
-
-        controls.addView(makeText("PENGATURAN", 15f))
 
         controls.addView(makeButton("PENGATURAN AUDIO") {
-            statusText.text = "● PENGATURAN AUDIO BELUM AKTIF"
-        })
-
-        controls.addView(makeButton("KAMERA HP") {
-            statusText.text = "● KAMERA HP BELUM DIAKTIFKAN"
-        })
-
-        controls.addView(makeButton("KAMERA USB") {
-            statusText.text = "● KAMERA USB BELUM DIAKTIFKAN"
+            statusText.text = "● AUDIO BELUM DIAKTIFKAN"
         })
 
         controls.addView(makeButton("MULAI LIVE") {
@@ -204,31 +184,19 @@ class MainActivity : Activity() {
                 "● MENUNGGU INTEGRASI SIARAN TIKTOK"
         })
 
-        rightScroll.addView(controls)
+        scroll.addView(controls)
 
-        workspace.addView(
-            leftPanel,
+        root.addView(
+            scroll,
             LinearLayout.LayoutParams(
-                0,
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                2.2f
+                0,
+                1.1f
             )
         )
 
-        workspace.addView(
-            rightScroll,
-            LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                1f
-            )
-        )
-
-        root.addView(workspace)
         setContentView(root)
     }
-
-    // PREVIEW VERTIKAL 9:16
 
     private class PortraitPreview(context: Context) :
         FrameLayout(context) {
@@ -249,31 +217,40 @@ class MainActivity : Activity() {
 
             setMeasuredDimension(width, height)
 
-            val childWidth = MeasureSpec.makeMeasureSpec(
-                width,
-                MeasureSpec.EXACTLY
+            val w = MeasureSpec.makeMeasureSpec(
+                width, MeasureSpec.EXACTLY
             )
-
-            val childHeight = MeasureSpec.makeMeasureSpec(
-                height,
-                MeasureSpec.EXACTLY
+            val h = MeasureSpec.makeMeasureSpec(
+                height, MeasureSpec.EXACTLY
             )
 
             for (i in 0 until childCount) {
-                getChildAt(i).measure(childWidth, childHeight)
+                getChildAt(i).measure(w, h)
+                getChildAt(i).layout(0, 0, width, height)
+            }
+        }
+
+        override fun onLayout(
+            changed: Boolean,
+            left: Int,
+            top: Int,
+            right: Int,
+            bottom: Int
+        ) {
+            for (i in 0 until childCount) {
+                getChildAt(i).layout(
+                    0, 0, measuredWidth, measuredHeight
+                )
             }
         }
     }
 
-    private fun makeText(
-        value: String,
-        size: Float
-    ): TextView {
+    private fun makeText(value: String, size: Float): TextView {
         return TextView(this).apply {
             text = value
             textSize = size
             setTextColor(white)
-            setPadding(5, 9, 5, 9)
+            setPadding(5, 8, 5, 8)
         }
     }
 
@@ -292,7 +269,7 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                setMargins(0, 3, 0, 3)
+                setMargins(3, 3, 3, 3)
             }
         }
     }
@@ -329,14 +306,11 @@ class MainActivity : Activity() {
             return
         }
 
-        if (resultCode != RESULT_OK || data?.data == null) {
-            return
-        }
+        if (resultCode != RESULT_OK || data?.data == null) return
 
         val uri: Uri = data.data!!
 
         when (requestCode) {
-
             REQUEST_VIDEO -> {
                 imageView.visibility = View.GONE
                 videoView.visibility = View.VISIBLE
