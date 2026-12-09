@@ -1,3 +1,4 @@
+
 package com.unyil.livestudio
 
 import android.app.Activity
@@ -6,6 +7,7 @@ import android.os.Bundle
 import android.content.Intent
 import android.graphics.Color
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import android.net.Uri
@@ -23,6 +25,12 @@ class MainActivity : Activity() {
         private const val REQUEST_IMAGE = 1003
     }
 
+    private val bg = Color.rgb(16, 24, 39)
+    private val panel = Color.rgb(30, 41, 59)
+    private val blue = Color.rgb(14, 165, 233)
+    private val green = Color.rgb(34, 197, 94)
+    private val white = Color.WHITE
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -32,40 +40,50 @@ class MainActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 20, 18, 20)
-            setBackgroundColor(Color.rgb(16, 24, 39))
+            setPadding(12, 6, 12, 8)
+            setBackgroundColor(bg)
         }
 
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-
-        val title = TextView(this).apply {
+        val header = TextView(this).apply {
             text = "UNYIL LIVE STUDIO"
-            textSize = 27f
+            textSize = 23f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(56, 189, 248))
-            setPadding(0, 10, 0, 5)
+            setPadding(0, 4, 0, 4)
         }
 
-        val subtitle = TextView(this).apply {
-            text = "ANDROID LIVE CONTROL CENTER"
-            textSize = 12f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
+        root.addView(header)
+
+        val workspace = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
         }
 
-        val previewTitle = makeText("PREVIEW LIVE", 18f)
+        // PANEL PREVIEW KIRI
+
+        val leftPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(5, 5, 8, 5)
+            setBackgroundColor(panel)
+        }
+
+        val previewTitle = makeText("PREVIEW LIVE", 16f)
 
         val preview = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
         }
 
-        videoView = VideoView(this)
+        videoView = VideoView(this).apply {
+            visibility = View.GONE
+        }
+
         imageView = ImageView(this).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
-            visibility = android.view.View.GONE
+            visibility = View.GONE
         }
 
         preview.addView(videoView,
@@ -80,78 +98,126 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             ))
 
-        statusText = makeText("Status: Siap digunakan", 15f).apply {
-            setTextColor(Color.rgb(74, 222, 128))
-        }
+        leftPanel.addView(previewTitle)
 
-        content.addView(title)
-        content.addView(subtitle)
-        content.addView(previewTitle)
-
-        content.addView(preview,
+        leftPanel.addView(preview,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                230
-            ).apply {
-                setMargins(0, 12, 0, 12)
-            })
+                0,
+                1f
+            ))
 
-        content.addView(statusText)
+        statusText = makeText("● SIAP DIGUNAKAN", 13f).apply {
+            setTextColor(green)
+        }
 
-        content.addView(makeText("MEDIA LIVE", 18f))
-        content.addView(makeButton("PILIH VIDEO DARI GALERI") {
+        leftPanel.addView(statusText)
+
+        // PANEL KONTROL KANAN
+
+        val rightScroll = ScrollView(this).apply {
+            setBackgroundColor(panel)
+        }
+
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(10, 5, 10, 5)
+        }
+
+        controls.addView(makeText("SUMBER MEDIA", 15f))
+
+        controls.addView(makeButton("PILIH VIDEO") {
             pickVideo()
         })
 
-        content.addView(makeButton("PILIH FOTO DARI GALERI") {
+        controls.addView(makeButton("PILIH FOTO") {
             pickImage()
         })
 
-        content.addView(makeButton("PUTAR VIDEO") {
+        controls.addView(makeText("KONTROL VIDEO", 15f))
+
+        controls.addView(makeButton("PUTAR VIDEO") {
             videoView.start()
-            statusText.text = "Video sedang diputar"
+            statusText.text = "● VIDEO DIPUTAR"
         })
 
-        content.addView(makeButton("JEDA VIDEO") {
+        controls.addView(makeButton("JEDA VIDEO") {
             videoView.pause()
-            statusText.text = "Video dijeda"
+            statusText.text = "● VIDEO DIJEDA"
         })
 
-        content.addView(makeButton("BAGIKAN LAYAR HP") {
+        controls.addView(makeButton("BERSIHKAN PREVIEW") {
+            videoView.stopPlayback()
+            videoView.visibility = View.GONE
+            imageView.setImageURI(null)
+            imageView.visibility = View.GONE
+            statusText.text = "● PREVIEW KOSONG"
+        })
+
+        controls.addView(makeText("KAMERA", 15f))
+
+        controls.addView(makeButton("KAMERA HP") {
+            statusText.text =
+                "Kamera HP akan diaktifkan pada tahap berikutnya"
+        })
+
+        controls.addView(makeButton("KAMERA USB") {
+            statusText.text =
+                "Kamera USB UVC belum diaktifkan"
+        })
+
+        controls.addView(makeText("PENGATURAN LIVE", 15f))
+
+        controls.addView(makeButton("BAGIKAN LAYAR HP") {
             val intent =
                 projectionManager.createScreenCaptureIntent()
             startActivityForResult(intent, REQUEST_SCREEN)
         })
 
-        content.addView(makeButton("MODE KAMERA") {
+        controls.addView(makeButton("PENGATURAN AUDIO") {
             statusText.text =
-                "Mode kamera akan dikembangkan berikutnya"
+                "Pengaturan audio akan dibuat berikutnya"
         })
 
-        content.addView(makeButton("PENGATURAN LIVE") {
+        controls.addView(makeButton("MULAI LIVE") {
             statusText.text =
-                "Koneksi TikTok belum diaktifkan"
+                "Koneksi TikTok belum tersedia"
         })
 
-        content.addView(makeButton("BERSIHKAN PREVIEW") {
-            videoView.stopPlayback()
-            videoView.visibility = android.view.View.GONE
-            imageView.setImageURI(null)
-            imageView.visibility = android.view.View.GONE
-            statusText.text = "Preview dibersihkan"
+        controls.addView(makeButton("MULTI GUEST") {
+            statusText.text =
+                "Multi Guest memerlukan integrasi resmi TikTok"
         })
 
-        scroll.addView(content)
-        root.addView(scroll)
+        rightScroll.addView(controls)
+
+        workspace.addView(leftPanel,
+            LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                2.2f
+            ))
+
+        workspace.addView(rightScroll,
+            LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                1f
+            ))
+
+        root.addView(workspace)
         setContentView(root)
     }
 
-    private fun makeText(value: String, size: Float): TextView {
+    private fun makeText(
+        value: String,
+        size: Float
+    ): TextView {
         return TextView(this).apply {
             text = value
             textSize = size
-            setTextColor(Color.WHITE)
-            setPadding(0, 15, 0, 10)
+            setTextColor(white)
+            setPadding(5, 9, 5, 9)
         }
     }
 
@@ -161,13 +227,16 @@ class MainActivity : Activity() {
     ): Button {
         return Button(this).apply {
             text = value
+            textSize = 11f
+            setTextColor(white)
+            setBackgroundColor(blue)
             setOnClickListener { action() }
 
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                setMargins(0, 5, 0, 5)
+                setMargins(0, 3, 0, 3)
             }
         }
     }
@@ -194,6 +263,16 @@ class MainActivity : Activity() {
     ) {
         super.onActivityResult(requestCode, resultCode, data)
 
+        if (requestCode == REQUEST_SCREEN) {
+            statusText.text =
+                if (resultCode == RESULT_OK && data != null) {
+                    "● IZIN LAYAR DIBERIKAN"
+                } else {
+                    "● IZIN LAYAR DIBATALKAN"
+                }
+            return
+        }
+
         if (resultCode != RESULT_OK || data?.data == null) {
             return
         }
@@ -202,29 +281,29 @@ class MainActivity : Activity() {
 
         when (requestCode) {
             REQUEST_VIDEO -> {
-                imageView.visibility = android.view.View.GONE
-                videoView.visibility = android.view.View.VISIBLE
+                imageView.visibility = View.GONE
+                videoView.visibility = View.VISIBLE
                 videoView.setVideoURI(uri)
+
                 videoView.setOnPreparedListener {
                     it.isLooping = true
                     videoView.start()
-                    statusText.text = "Video sedang diputar berulang"
+                    statusText.text = "● VIDEO DIPUTAR BERULANG"
+                }
+
+                videoView.setOnErrorListener { _, _, _ ->
+                    statusText.text = "● VIDEO TIDAK BISA DIPUTAR"
+                    true
                 }
             }
 
             REQUEST_IMAGE -> {
                 videoView.stopPlayback()
-                videoView.visibility = android.view.View.GONE
-                imageView.visibility = android.view.View.VISIBLE
+                videoView.visibility = View.GONE
+                imageView.visibility = View.VISIBLE
                 imageView.setImageURI(uri)
-                statusText.text = "Foto berhasil ditampilkan"
-            }
-
-            REQUEST_SCREEN -> {
-                statusText.text =
-                    "Izin berbagi layar berhasil diberikan"
+                statusText.text = "● FOTO DITAMPILKAN"
             }
         }
     }
 }
-
