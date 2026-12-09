@@ -1,16 +1,16 @@
-
 package com.unyil.livestudio
 
 import android.app.Activity
-import android.media.projection.MediaProjectionManager
-import android.os.Bundle
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.media.projection.MediaProjectionManager
+import android.net.Uri
+import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import android.net.Uri
 
 class MainActivity : Activity() {
 
@@ -35,8 +35,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         projectionManager =
-            getSystemService(MEDIA_PROJECTION_SERVICE)
-                as MediaProjectionManager
+            getSystemService(Context.MEDIA_PROJECTION_SERVICE)
+                    as MediaProjectionManager
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -49,7 +49,7 @@ class MainActivity : Activity() {
             textSize = 23f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(56, 189, 248))
-            setPadding(0, 4, 0, 4)
+            setPadding(0, 5, 0, 5)
         }
 
         root.addView(header)
@@ -63,7 +63,7 @@ class MainActivity : Activity() {
             )
         }
 
-        // PANEL PREVIEW KIRI
+        // PANEL PREVIEW
 
         val leftPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -71,9 +71,13 @@ class MainActivity : Activity() {
             setBackgroundColor(panel)
         }
 
-        val previewTitle = makeText("PREVIEW LIVE", 16f)
+        leftPanel.addView(makeText("PREVIEW VCAM 9:16", 16f))
 
-        val preview = FrameLayout(this).apply {
+        val previewArea = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+        }
+
+        val portraitCanvas = PortraitPreview(this).apply {
             setBackgroundColor(Color.BLACK)
         }
 
@@ -86,34 +90,47 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
 
-        preview.addView(videoView,
+        portraitCanvas.addView(
+            videoView,
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
-            ))
+            )
+        )
 
-        preview.addView(imageView,
+        portraitCanvas.addView(
+            imageView,
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
-            ))
+            )
+        )
 
-        leftPanel.addView(previewTitle)
+        previewArea.addView(
+            portraitCanvas,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        )
 
-        leftPanel.addView(preview,
+        leftPanel.addView(
+            previewArea,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 0,
                 1f
-            ))
+            )
+        )
 
-        statusText = makeText("● SIAP DIGUNAKAN", 13f).apply {
+        statusText = makeText("● VCAM SIAP DIGUNAKAN", 13f).apply {
             setTextColor(green)
         }
 
         leftPanel.addView(statusText)
 
-        // PANEL KONTROL KANAN
+        // PANEL KONTROL
 
         val rightScroll = ScrollView(this).apply {
             setBackgroundColor(panel)
@@ -124,26 +141,32 @@ class MainActivity : Activity() {
             setPadding(10, 5, 10, 5)
         }
 
-        controls.addView(makeText("SUMBER MEDIA", 15f))
+        controls.addView(makeText("SUMBER VCAM", 15f))
 
-        controls.addView(makeButton("PILIH VIDEO") {
+        controls.addView(makeButton("PILIH VIDEO GALERI") {
             pickVideo()
         })
 
-        controls.addView(makeButton("PILIH FOTO") {
+        controls.addView(makeButton("PILIH FOTO GALERI") {
             pickImage()
         })
 
         controls.addView(makeText("KONTROL VIDEO", 15f))
 
         controls.addView(makeButton("PUTAR VIDEO") {
-            videoView.start()
-            statusText.text = "● VIDEO DIPUTAR"
+            if (videoView.visibility == View.VISIBLE) {
+                videoView.start()
+                statusText.text = "● VIDEO DIPUTAR"
+            } else {
+                statusText.text = "● PILIH VIDEO TERLEBIH DAHULU"
+            }
         })
 
         controls.addView(makeButton("JEDA VIDEO") {
-            videoView.pause()
-            statusText.text = "● VIDEO DIJEDA"
+            if (videoView.isPlaying) {
+                videoView.pause()
+                statusText.text = "● VIDEO DIJEDA"
+            }
         })
 
         controls.addView(makeButton("BERSIHKAN PREVIEW") {
@@ -154,19 +177,7 @@ class MainActivity : Activity() {
             statusText.text = "● PREVIEW KOSONG"
         })
 
-        controls.addView(makeText("KAMERA", 15f))
-
-        controls.addView(makeButton("KAMERA HP") {
-            statusText.text =
-                "Kamera HP akan diaktifkan pada tahap berikutnya"
-        })
-
-        controls.addView(makeButton("KAMERA USB") {
-            statusText.text =
-                "Kamera USB UVC belum diaktifkan"
-        })
-
-        controls.addView(makeText("PENGATURAN LIVE", 15f))
+        controls.addView(makeText("BERBAGI LAYAR", 15f))
 
         controls.addView(makeButton("BAGIKAN LAYAR HP") {
             val intent =
@@ -174,39 +185,84 @@ class MainActivity : Activity() {
             startActivityForResult(intent, REQUEST_SCREEN)
         })
 
+        controls.addView(makeText("PENGATURAN", 15f))
+
         controls.addView(makeButton("PENGATURAN AUDIO") {
-            statusText.text =
-                "Pengaturan audio akan dibuat berikutnya"
+            statusText.text = "● PENGATURAN AUDIO BELUM AKTIF"
+        })
+
+        controls.addView(makeButton("KAMERA HP") {
+            statusText.text = "● KAMERA HP BELUM DIAKTIFKAN"
+        })
+
+        controls.addView(makeButton("KAMERA USB") {
+            statusText.text = "● KAMERA USB BELUM DIAKTIFKAN"
         })
 
         controls.addView(makeButton("MULAI LIVE") {
             statusText.text =
-                "Koneksi TikTok belum tersedia"
-        })
-
-        controls.addView(makeButton("MULTI GUEST") {
-            statusText.text =
-                "Multi Guest memerlukan integrasi resmi TikTok"
+                "● MENUNGGU INTEGRASI SIARAN TIKTOK"
         })
 
         rightScroll.addView(controls)
 
-        workspace.addView(leftPanel,
+        workspace.addView(
+            leftPanel,
             LinearLayout.LayoutParams(
                 0,
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 2.2f
-            ))
+            )
+        )
 
-        workspace.addView(rightScroll,
+        workspace.addView(
+            rightScroll,
             LinearLayout.LayoutParams(
                 0,
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 1f
-            ))
+            )
+        )
 
         root.addView(workspace)
         setContentView(root)
+    }
+
+    // PREVIEW VERTIKAL 9:16
+
+    private class PortraitPreview(context: Context) :
+        FrameLayout(context) {
+
+        override fun onMeasure(
+            widthMeasureSpec: Int,
+            heightMeasureSpec: Int
+        ) {
+            val maxWidth = MeasureSpec.getSize(widthMeasureSpec)
+            val maxHeight = MeasureSpec.getSize(heightMeasureSpec)
+
+            val width = minOf(
+                maxWidth,
+                (maxHeight * 9f / 16f).toInt()
+            )
+
+            val height = (width * 16f / 9f).toInt()
+
+            setMeasuredDimension(width, height)
+
+            val childWidth = MeasureSpec.makeMeasureSpec(
+                width,
+                MeasureSpec.EXACTLY
+            )
+
+            val childHeight = MeasureSpec.makeMeasureSpec(
+                height,
+                MeasureSpec.EXACTLY
+            )
+
+            for (i in 0 until childCount) {
+                getChildAt(i).measure(childWidth, childHeight)
+            }
+        }
     }
 
     private fun makeText(
@@ -266,9 +322,9 @@ class MainActivity : Activity() {
         if (requestCode == REQUEST_SCREEN) {
             statusText.text =
                 if (resultCode == RESULT_OK && data != null) {
-                    "● IZIN LAYAR DIBERIKAN"
+                    "● IZIN BERBAGI LAYAR DIBERIKAN"
                 } else {
-                    "● IZIN LAYAR DIBATALKAN"
+                    "● BERBAGI LAYAR DIBATALKAN"
                 }
             return
         }
@@ -280,6 +336,7 @@ class MainActivity : Activity() {
         val uri: Uri = data.data!!
 
         when (requestCode) {
+
             REQUEST_VIDEO -> {
                 imageView.visibility = View.GONE
                 videoView.visibility = View.VISIBLE
@@ -288,11 +345,11 @@ class MainActivity : Activity() {
                 videoView.setOnPreparedListener {
                     it.isLooping = true
                     videoView.start()
-                    statusText.text = "● VIDEO DIPUTAR BERULANG"
+                    statusText.text = "● VIDEO VCAM BERULANG"
                 }
 
                 videoView.setOnErrorListener { _, _, _ ->
-                    statusText.text = "● VIDEO TIDAK BISA DIPUTAR"
+                    statusText.text = "● VIDEO GAGAL DIPUTAR"
                     true
                 }
             }
@@ -302,7 +359,7 @@ class MainActivity : Activity() {
                 videoView.visibility = View.GONE
                 imageView.visibility = View.VISIBLE
                 imageView.setImageURI(uri)
-                statusText.text = "● FOTO DITAMPILKAN"
+                statusText.text = "● FOTO VCAM DITAMPILKAN"
             }
         }
     }
