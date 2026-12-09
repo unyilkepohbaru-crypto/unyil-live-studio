@@ -1,0 +1,101 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNYIL LIVE STUDIO</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ padding:20px;
+ background:#101827;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+main{max-width:600px;margin:auto}
+h1{text-align:center;color:#38bdf8}
+.panel{
+ background:#1e293b;
+ padding:18px;
+ margin:15px 0;
+ border-radius:14px;
+}
+button{
+ width:100%;
+ padding:15px;
+ border:0;
+ border-radius:10px;
+ margin-top:10px;
+ font-weight:bold;
+ background:#0ea5e9;
+ color:white;
+}
+.status{color:#4ade80}
+input{
+ width:100%;
+ padding:13px;
+ border-radius:8px;
+ border:0;
+ margin-top:8px;
+}
+</style>
+</head>
+<body>
+<main>
+<h1>UNYIL LIVE STUDIO</h1>
+<p style="text-align:center">LIVE SCREEN & CAMERA</p>
+
+<div class="panel">
+<h3>Status Server</h3>
+<p id="status" class="status">Memeriksa...</p>
+</div>
+
+<div class="panel">
+<h3>Pengaturan LIVE</h3>
+<input id="username" placeholder="Username TikTok">
+<button onclick="startScreen()">BAGIKAN LAYAR HP</button>
+<button onclick="stopScreen()">HENTIKAN LAYAR</button>
+<p id="screenStatus">Layar belum dibagikan</p>
+</div>
+
+<script>
+let stream=null;
+
+async function checkServer(){
+ try{
+  const r=await fetch('/api/status');
+  const d=await r.json();
+  document.getElementById('status').textContent=d.app+' - '+d.status;
+ }catch(e){
+  document.getElementById('status').textContent='Server belum terhubung';
+ }
+}
+
+async function startScreen(){
+ try{
+  stream=await navigator.mediaDevices.getDisplayMedia({
+   video:true,
+   audio:true
+  });
+  document.getElementById('screenStatus').textContent='Izin layar berhasil diberikan';
+  stream.getVideoTracks()[0].onended=stopScreen;
+ }catch(e){
+  document.getElementById('screenStatus').textContent='Berbagi layar dibatalkan';
+ }
+}
+
+function stopScreen(){
+ if(stream){
+  stream.getTracks().forEach(t=>t.stop());
+  stream=null;
+ }
+ document.getElementById('screenStatus').textContent='Layar dihentikan';
+}
+
+checkServer();
+</script>
+</main>
+</body>
+</html>
