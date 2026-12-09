@@ -1,3 +1,4 @@
+
 name: Build UNYIL LIVE STUDIO APK
 
 on:
@@ -25,10 +26,16 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Periksa file AndroidManifest
+        run: |
+          echo "Memeriksa AndroidManifest.xml..."
+          cat app/src/main/AndroidManifest.xml
+
       - name: Buat APK
-        run: gradle assembleDebug
+        run: gradle assembleDebug --stacktrace --info
 
       - name: Simpan APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: UNYIL-LIVE-STUDIO-APK
